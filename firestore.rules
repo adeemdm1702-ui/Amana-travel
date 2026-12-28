@@ -1,0 +1,467 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\.@\\-]+$');
+    }
+
+    function isValidSlugId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNum(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isBootstrappedDirector() {
+      return isVerified() && request.auth.token.email.lower() == 'adeemdm1702@gmail.com';
+    }
+
+    function staffDocExists() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/staffByEmail/$(request.auth.token.email.lower()));
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staffByEmail/$(request.auth.token.email.lower())).data;
+    }
+
+    function isActiveStaff() {
+      return isBootstrappedDirector() || (staffDocExists() && staffDoc().active == true);
+    }
+
+    function hasRole(allowedRoles) {
+      return isBootstrappedDirector() ||
+        (staffDocExists() && staffDoc().active == true && staffDoc().role in allowedRoles);
+    }
+
+    function isDirector() {
+      return hasRole(['director']);
+    }
+
+    function isFinance() {
+      return hasRole(['director', 'finance']);
+    }
+
+    function isBookingsStaff() {
+      return hasRole(['director', 'bookings']);
+    }
+
+    function isReception() {
+      return hasRole(['director', 'reception']);
+    }
+
+    // Entity Validation Blueprints
+    function isValidStaff(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'active']) &&
+        data.keys().hasOnly(['email', 'name', 'role', 'active', 'uid', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role in ['director', 'finance', 'reception', 'bookings'] &&
+        data.active is bool &&
+        isOptStr(data, 'uid', 128);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['agencyNameAr', 'addressAr', 'email', 'primaryPhone', 'mapLat', 'mapLng']) &&
+        data.keys().hasOnly([
+          'agencyNameAr', 'agencyNameFr', 'agencyNameEn',
+          'addressAr', 'addressFr', 'email', 'primaryPhone',
+          'whatsappNumber', 'phones', 'mapLat', 'mapLng',
+          'ccpAccount', 'ccpName', 'baridiMobRip', 'paymentNotesAr',
+          'promoNoticeAr', 'promoNoticeActive', 'updatedAt'
+        ]) &&
+        data.agencyNameAr is string && data.agencyNameAr.size() <= 160 &&
+        isOptStr(data, 'agencyNameFr', 160) &&
+        isOptStr(data, 'agencyNameEn', 160) &&
+        data.addressAr is string && data.addressAr.size() <= 240 &&
+        isOptStr(data, 'addressFr', 240) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.primaryPhone is string && data.primaryPhone.size() <= 40 &&
+        isOptStr(data, 'whatsappNumber', 40) &&
+        isOptList(data, 'phones', 12) &&
+        data.mapLat is number && data.mapLat >= -90 && data.mapLat <= 90 &&
+        data.mapLng is number && data.mapLng >= -180 && data.mapLng <= 180 &&
+        isOptStr(data, 'ccpAccount', 80) &&
+        isOptStr(data, 'ccpName', 140) &&
+        isOptStr(data, 'baridiMobRip', 80) &&
+        isOptStr(data, 'paymentNotesAr', 600) &&
+        isOptStr(data, 'promoNoticeAr', 400) &&
+        isOptBool(data, 'promoNoticeActive');
+    }
+
+    function isValidProgram(data) {
+      return data.keys().hasAll(['slug', 'category', 'status', 'titleAr', 'descriptionAr', 'coverImage', 'isPublished']) &&
+        data.keys().hasOnly([
+          'slug', 'category', 'customCategoryLabelAr', 'destinationAr',
+          'status', 'titleAr', 'titleFr', 'titleEn',
+          'subtitleAr', 'subtitleFr', 'subtitleEn', 'descriptionAr',
+          'departureDate', 'returnDate', 'bookingDeadline', 'durationAr',
+          'departurePlaceAr', 'transportAr', 'hotelName', 'hotelDistance',
+          'priceLabel', 'priceAmount', 'totalPriceAmount', 'availableSeats',
+          'audienceNote', 'termsAr', 'paymentTermsAr', 'requiredDocumentsAr',
+          'coverImage', 'videoUrl', 'roomPrices', 'optionalExtras',
+          'included', 'excluded', 'itinerary', 'highlights',
+          'contactPhones', 'gallery', 'isPublished', 'isFeatured', 'sortOrder',
+          'isDemoData', 'createdAt', 'updatedAt'
+        ]) &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.category in [
+          'umrah', 'hajj', 'domestic', 'international', 'family',
+          'group', 'individual', 'hotel', 'flight', 'ferry', 'visa',
+          'transport', 'custom'
+        ] &&
+        isOptStr(data, 'customCategoryLabelAr', 80) &&
+        isOptStr(data, 'destinationAr', 120) &&
+        data.status in ['reference', 'available', 'draft', 'paused', 'completed', 'soon', 'archived'] &&
+        data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 160 &&
+        isOptStr(data, 'titleFr', 160) &&
+        isOptStr(data, 'titleEn', 160) &&
+        isOptStr(data, 'subtitleAr', 240) &&
+        isOptStr(data, 'subtitleFr', 240) &&
+        isOptStr(data, 'subtitleEn', 240) &&
+        data.descriptionAr is string && data.descriptionAr.size() >= 1 && data.descriptionAr.size() <= 4000 &&
+        isOptStr(data, 'departureDate', 80) &&
+        isOptStr(data, 'returnDate', 80) &&
+        isOptStr(data, 'bookingDeadline', 80) &&
+        isOptStr(data, 'durationAr', 80) &&
+        isOptStr(data, 'departurePlaceAr', 180) &&
+        isOptStr(data, 'transportAr', 180) &&
+        isOptStr(data, 'hotelName', 180) &&
+        isOptStr(data, 'hotelDistance', 120) &&
+        isOptStr(data, 'priceLabel', 120) &&
+        isOptNum(data, 'priceAmount') &&
+        isOptNum(data, 'totalPriceAmount') &&
+        isOptNum(data, 'availableSeats') &&
+        isOptStr(data, 'audienceNote', 160) &&
+        isOptStr(data, 'termsAr', 1600) &&
+        isOptStr(data, 'paymentTermsAr', 1200) &&
+        isOptStr(data, 'requiredDocumentsAr', 1200) &&
+        data.coverImage is string && data.coverImage.size() <= 260000 &&
+        isOptStr(data, 'videoUrl', 400) &&
+        isOptList(data, 'roomPrices', 12) &&
+        isOptList(data, 'optionalExtras', 10) &&
+        isOptList(data, 'included', 25) &&
+        isOptList(data, 'excluded', 20) &&
+        isOptList(data, 'itinerary', 25) &&
+        isOptList(data, 'highlights', 15) &&
+        isOptList(data, 'contactPhones', 10) &&
+        isOptList(data, 'gallery', 16) &&
+        data.isPublished is bool &&
+        isOptBool(data, 'isFeatured') &&
+        isOptNum(data, 'sortOrder') &&
+        isOptBool(data, 'isDemoData');
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingNumber', 'userId', 'programId', 'programTitle', 'bookingType',
+          'customerName', 'customerPhone', 'travelersCount', 'paidAmount',
+          'paymentMethod', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingNumber', 'userId', 'programId', 'programTitle', 'bookingType',
+          'customerName', 'customerEmail', 'customerPhone', 'documentNumber',
+          'travelersCount', 'roomType', 'halfBoard', 'totalAmount', 'paidAmount',
+          'paymentMethod', 'paymentReference', 'paymentDate', 'hasReceipt',
+          'status', 'serviceDetails', 'notes', 'adminNotes', 'isDemoData',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.bookingNumber is string && data.bookingNumber.size() >= 4 && data.bookingNumber.size() <= 40 && data.bookingNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.programId is string && data.programId.size() >= 1 && data.programId.size() <= 128 &&
+        data.programTitle is string && data.programTitle.size() >= 1 && data.programTitle.size() <= 200 &&
+        data.bookingType in ['program', 'umrah', 'hajj', 'flight', 'ferry', 'hotel', 'car', 'visa'] &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 140 &&
+        isOptStr(data, 'customerEmail', 160) &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 40 &&
+        isOptStr(data, 'documentNumber', 60) &&
+        data.travelersCount is number && data.travelersCount >= 1 && data.travelersCount <= 60 &&
+        isOptStr(data, 'roomType', 80) &&
+        isOptBool(data, 'halfBoard') &&
+        isOptNum(data, 'totalAmount') &&
+        data.paidAmount is number && data.paidAmount >= 0 &&
+        data.paymentMethod in ['cash', 'ccp', 'baridimob', 'pending'] &&
+        isOptStr(data, 'paymentReference', 100) &&
+        isOptStr(data, 'paymentDate', 40) &&
+        isOptBool(data, 'hasReceipt') &&
+        data.status in ['NEW', 'PENDING', 'PAYMENT_PENDING', 'UNDER_REVIEW', 'CONFIRMED', 'REJECTED', 'COMPLETED', 'CANCELLED'] &&
+        (!( 'serviceDetails' in data ) || data.serviceDetails is map) &&
+        isOptStr(data, 'notes', 1000) &&
+        isOptStr(data, 'adminNotes', 1000) &&
+        isOptBool(data, 'isDemoData');
+    }
+
+    function isValidReceipt(data) {
+      return data.keys().hasAll(['bookingId', 'userId', 'paymentMethod', 'reference', 'reviewStatus']) &&
+        data.keys().hasOnly([
+          'bookingId', 'userId', 'paymentMethod', 'reference', 'paymentDate',
+          'amountClaimed', 'imageDataUrl', 'reviewStatus', 'createdAt'
+        ]) &&
+        data.bookingId is string && data.bookingId.size() <= 128 &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.paymentMethod in ['cash', 'ccp', 'baridimob'] &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 100 &&
+        isOptStr(data, 'paymentDate', 40) &&
+        isOptNum(data, 'amountClaimed') &&
+        isOptStr(data, 'imageDataUrl', 300000) &&
+        data.reviewStatus in ['UNDER_REVIEW', 'APPROVED', 'REJECTED'];
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['type', 'amount', 'category', 'description', 'paymentMethod', 'date', 'recordedByUid']) &&
+        data.keys().hasOnly([
+          'type', 'amount', 'category', 'description', 'bookingId',
+          'bookingNumber', 'customerName', 'paymentMethod', 'reference',
+          'date', 'recordedByUid', 'recordedByName', 'isDemoData', 'createdAt'
+        ]) &&
+        data.type in ['income', 'expense', 'payment'] &&
+        data.amount is number && data.amount > 0 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 400 &&
+        isOptStr(data, 'bookingId', 128) &&
+        isOptStr(data, 'bookingNumber', 40) &&
+        isOptStr(data, 'customerName', 140) &&
+        data.paymentMethod in ['cash', 'ccp', 'baridimob', 'bank', 'other'] &&
+        isOptStr(data, 'reference', 100) &&
+        data.date is string && data.date.size() <= 40 &&
+        data.recordedByUid is string && data.recordedByUid.size() <= 128 &&
+        isOptStr(data, 'recordedByName', 120) &&
+        isOptBool(data, 'isDemoData');
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['userId', 'authorName', 'programId', 'rating', 'comment', 'approved']) &&
+        data.keys().hasOnly(['userId', 'authorName', 'programId', 'programTitle', 'rating', 'comment', 'approved', 'createdAt']) &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100 &&
+        data.programId is string && data.programId.size() <= 128 &&
+        isOptStr(data, 'programTitle', 160) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 800 &&
+        data.approved is bool;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'read']) &&
+        data.keys().hasOnly(['userId', 'title', 'message', 'bookingNumber', 'read', 'createdAt']) &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() <= 140 &&
+        data.message is string && data.message.size() <= 400 &&
+        isOptStr(data, 'bookingNumber', 40) &&
+        data.read is bool;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'actorUid', 'actorName', 'actorRole']) &&
+        data.keys().hasOnly(['action', 'entityType', 'entityId', 'actorUid', 'actorName', 'actorRole', 'details', 'createdAt']) &&
+        data.action is string && data.action.size() <= 120 &&
+        data.entityType is string && data.entityType.size() <= 60 &&
+        data.entityId is string && data.entityId.size() <= 128 &&
+        data.actorUid is string && data.actorUid.size() <= 128 &&
+        data.actorName is string && data.actorName.size() <= 120 &&
+        data.actorRole is string && data.actorRole.size() <= 40 &&
+        isOptStr(data, 'details', 400);
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['uid', 'name', 'email']) &&
+        data.keys().hasOnly(['uid', 'name', 'email', 'phone', 'documentNumber', 'updatedAt']) &&
+        data.uid is string && data.uid.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.email is string && data.email.size() <= 160 &&
+        isOptStr(data, 'phone', 40) &&
+        isOptStr(data, 'documentNumber', 60);
+    }
+
+    // 1. Staff RBAC Roster (keyed by lowercase normalized email)
+    match /staffByEmail/{emailKey} {
+      allow get: if isValidId(emailKey) && (
+        isDirector() ||
+        (isVerified() && request.auth.token.email.lower() == emailKey)
+      );
+      allow list: if isDirector();
+      allow create, update: if isValidId(emailKey) && isDirector() && isValidStaff(incoming());
+      allow delete: if isValidId(emailKey) && isDirector() && emailKey != 'adeemdm1702@gmail.com';
+    }
+
+    // 2. Central Agency Settings
+    match /settings/{settingId} {
+      allow get: if isValidSlugId(settingId);
+      allow list: if false;
+      allow create, update: if isValidSlugId(settingId) && isDirector() && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    // 3. Travel & Umrah/Hajj Programs
+    match /programs/{programId} {
+      allow get: if isValidSlugId(programId) && (existing().isPublished == true || isBookingsStaff() || isActiveStaff());
+      allow list: if existing().isPublished == true || isActiveStaff();
+      allow create: if isValidSlugId(programId) && isBookingsStaff() && isValidProgram(incoming());
+      allow update: if isValidSlugId(programId) && isBookingsStaff() && isValidProgram(incoming());
+      allow delete: if isValidSlugId(programId) && isDirector();
+    }
+
+    // 4. Customer Bookings & Service Requests
+    match /bookings/{bookingId} {
+      allow get: if isValidSlugId(bookingId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isActiveStaff()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isActiveStaff()
+      );
+      allow create: if isValidSlugId(bookingId) && isVerified() &&
+        isValidBooking(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().paidAmount == 0 &&
+        incoming().status in ['NEW', 'PAYMENT_PENDING', 'UNDER_REVIEW'];
+      allow update: if isValidSlugId(bookingId) && isVerified() && isValidBooking(incoming()) && (
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().paidAmount == existing().paidAmount &&
+          incoming().status in ['PAYMENT_PENDING', 'UNDER_REVIEW', 'CANCELLED'] &&
+          existing().status in ['NEW', 'PENDING', 'PAYMENT_PENDING', 'UNDER_REVIEW'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'paymentMethod', 'paymentReference', 'paymentDate', 'hasReceipt', 'status', 'notes', 'updatedAt'
+          ])
+        ) ||
+        (
+          isFinance() &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'paidAmount', 'totalAmount', 'status', 'adminNotes', 'updatedAt'
+          ])
+        ) ||
+        (
+          isBookingsStaff() &&
+          incoming().userId == existing().userId &&
+          incoming().paidAmount == existing().paidAmount &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'totalAmount', 'adminNotes', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidSlugId(bookingId) && isDirector();
+
+      // Payment proof receipts subcollection (Master Gate checks parent booking ownership)
+      match /receipts/{receiptId} {
+        allow get: if isValidSlugId(bookingId) && isValidSlugId(receiptId) && isSignedIn() && (
+          existing().userId == request.auth.uid || isFinance() || isBookingsStaff()
+        );
+        allow list: if isSignedIn() && (
+          existing().userId == request.auth.uid || isFinance() || isBookingsStaff()
+        );
+        allow create: if isValidSlugId(bookingId) && isValidSlugId(receiptId) && isVerified() &&
+          isValidReceipt(incoming()) &&
+          incoming().bookingId == bookingId &&
+          incoming().userId == request.auth.uid &&
+          incoming().reviewStatus == 'UNDER_REVIEW' &&
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.userId == request.auth.uid;
+        allow update: if isValidSlugId(bookingId) && isValidSlugId(receiptId) && isFinance() &&
+          isValidReceipt(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus']);
+        allow delete: if isValidSlugId(bookingId) && isValidSlugId(receiptId) && isDirector();
+      }
+    }
+
+    // 5. Financial Ledger & Accounting (Strictly Director & Finance)
+    match /transactions/{txId} {
+      allow get: if isValidSlugId(txId) && isFinance();
+      allow list: if isFinance();
+      allow create: if isValidSlugId(txId) && isFinance() &&
+        isValidTransaction(incoming()) &&
+        incoming().recordedByUid == request.auth.uid;
+      allow update: if isValidSlugId(txId) && isDirector() && isValidTransaction(incoming());
+      allow delete: if isValidSlugId(txId) && isDirector();
+    }
+
+    // 6. Customer Reviews (Admin-moderated)
+    match /reviews/{reviewId} {
+      allow get: if isValidSlugId(reviewId) && (existing().approved == true || isReception() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if existing().approved == true || isReception() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidSlugId(reviewId) && isVerified() &&
+        isValidReview(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().approved == false;
+      allow update: if isValidSlugId(reviewId) && isReception() &&
+        isValidReview(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['approved']);
+      allow delete: if isValidSlugId(reviewId) && isReception();
+    }
+
+    // 7. User Notifications
+    match /notifications/{notifId} {
+      allow get: if isValidSlugId(notifId) && isSignedIn() && (existing().userId == request.auth.uid || isActiveStaff());
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidSlugId(notifId) && isVerified() && isValidNotification(incoming()) && (
+        isActiveStaff() || incoming().userId == request.auth.uid
+      );
+      allow update: if isValidSlugId(notifId) && isSignedIn() &&
+        existing().userId == request.auth.uid &&
+        isValidNotification(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidSlugId(notifId) && isDirector();
+    }
+
+    // 8. Immutable Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isValidSlugId(logId) && isDirector();
+      allow list: if isDirector();
+      allow create: if isValidSlugId(logId) && isActiveStaff() &&
+        isValidAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 9. Private Customer Profiles (PII isolated)
+    match /customers/{userId} {
+      allow get: if isValidSlugId(userId) && isSignedIn() && (request.auth.uid == userId || isActiveStaff());
+      allow list: if isActiveStaff();
+      allow create, update: if isValidSlugId(userId) && isVerified() &&
+        request.auth.uid == userId &&
+        isValidCustomer(incoming()) &&
+        incoming().uid == request.auth.uid;
+      allow delete: if isValidSlugId(userId) && isDirector();
+    }
+
+    // Startup connection check path
+    match /test/connection {
+      allow get: if false;
+    }
+  }
+}

@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-950: #041913;
+  --color-forest-900: #06241B;
+  --color-forest-800: #083326;
+  --color-emerald-brand: #0B4232;
+  --color-emerald-light: #125B45;
+  --color-gold-300: #F0DA97;
+  --color-gold-400: #E5C97B;
+  --color-gold-500: #C8A24D;
+  --color-gold-600: #A88332;
+  --color-ivory-50: #FCFBF7;
+  --color-ivory-100: #FAF8F2;
+  --color-ivory-200: #F1ECE0;
+  --color-ink-900: #12211B;
+  --color-ink-700: #334A41;
+  --color-ink-500: #556B62;
+  --font-arabic: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-editorial: "Amiri", "Cairo", Georgia, serif;
+  --font-latin: "Plus Jakarta Sans", "Cairo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-arabic);
+    background-color: #FAF8F2;
+    color: #12211B;
+  }
+
+  html[dir="ltr"] {
+    font-family: var(--font-latin);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Islamic geometric lattice backdrop matching official AMANA logo */
+.bg-islamic-lattice {
+  background-image:
+    linear-gradient(30deg, rgba(200, 162, 77, 0.06) 12%, transparent 12.5%, transparent 87%, rgba(200, 162, 77, 0.06) 87.5%, rgba(200, 162, 77, 0.06)),
+    linear-gradient(150deg, rgba(200, 162, 77, 0.06) 12%, transparent 12.5%, transparent 87%, rgba(200, 162, 77, 0.06) 87.5%, rgba(200, 162, 77, 0.06)),
+    linear-gradient(30deg, rgba(200, 162, 77, 0.06) 12%, transparent 12.5%, transparent 87%, rgba(200, 162, 77, 0.06) 87.5%, rgba(200, 162, 77, 0.06)),
+    linear-gradient(150deg, rgba(200, 162, 77, 0.06) 12%, transparent 12.5%, transparent 87%, rgba(200, 162, 77, 0.06) 87.5%, rgba(200, 162, 77, 0.06));
+  background-size: 80px 140px;
+  background-position: 0 0, 0 0, 40px 70px, 40px 70px;
+}
+
+/* Clean print styles for Arabic RTL invoices & receipts */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

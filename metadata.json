@@ -1,0 +1,6 @@
+{
+  "name": "أمانة للسياحة والأسفار | AMANA TRAVEL Tiaret",
+  "description": "المنصة الرقمية المتكاملة لوكالة أمانة للسياحة والأسفار - فرع تيارت. حج وعمرة، رحلات داخلية وخارجية، حجز طيران وبواخر وفنادق وتأشيرات، مع نظام حجوزات ولوحة إدارة احترافية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized AMANA Travel staff member for RBAC access control",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["director", "finance", "reception", "bookings"] },
+        "active": { "type": "boolean" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role", "active"]
+    },
+    "AgencySettings": {
+      "title": "AgencySettings",
+      "description": "Central agency contact, payment, and map settings editable by Director",
+      "type": "object",
+      "properties": {
+        "agencyNameAr": { "type": "string", "maxLength": 160 },
+        "agencyNameFr": { "type": "string", "maxLength": 160 },
+        "agencyNameEn": { "type": "string", "maxLength": 160 },
+        "addressAr": { "type": "string", "maxLength": 240 },
+        "addressFr": { "type": "string", "maxLength": 240 },
+        "email": { "type": "string", "maxLength": 160 },
+        "primaryPhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "phones": { "type": "array" },
+        "mapLat": { "type": "number" },
+        "mapLng": { "type": "number" },
+        "ccpAccount": { "type": "string", "maxLength": 80 },
+        "ccpName": { "type": "string", "maxLength": 140 },
+        "baridiMobRip": { "type": "string", "maxLength": 80 },
+        "paymentNotesAr": { "type": "string", "maxLength": 600 },
+        "promoNoticeAr": { "type": "string", "maxLength": 400 },
+        "promoNoticeActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["agencyNameAr", "addressAr", "email", "primaryPhone", "mapLat", "mapLng"]
+    },
+    "TravelProgram": {
+      "title": "TravelProgram",
+      "description": "Full travel or Umrah/Hajj program with independent details page data",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["umrah", "hajj", "domestic", "international", "family"] },
+        "status": { "type": "string", "enum": ["reference", "available", "soon", "archived"] },
+        "titleAr": { "type": "string", "maxLength": 160 },
+        "titleFr": { "type": "string", "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "subtitleAr": { "type": "string", "maxLength": 240 },
+        "subtitleFr": { "type": "string", "maxLength": 240 },
+        "subtitleEn": { "type": "string", "maxLength": 240 },
+        "descriptionAr": { "type": "string", "maxLength": 3000 },
+        "departureDate": { "type": "string", "maxLength": 80 },
+        "returnDate": { "type": "string", "maxLength": 80 },
+        "durationAr": { "type": "string", "maxLength": 80 },
+        "departurePlaceAr": { "type": "string", "maxLength": 180 },
+        "transportAr": { "type": "string", "maxLength": 180 },
+        "hotelName": { "type": "string", "maxLength": 180 },
+        "hotelDistance": { "type": "string", "maxLength": 120 },
+        "priceLabel": { "type": "string", "maxLength": 120 },
+        "priceAmount": { "type": "number" },
+        "availableSeats": { "type": "number" },
+        "audienceNote": { "type": "string", "maxLength": 160 },
+        "termsAr": { "type": "string", "maxLength": 1200 },
+        "coverImage": { "type": "string", "maxLength": 400 },
+        "videoUrl": { "type": "string", "maxLength": 400 },
+        "roomPrices": { "type": "array" },
+        "optionalExtras": { "type": "array" },
+        "included": { "type": "array" },
+        "excluded": { "type": "array" },
+        "itinerary": { "type": "array" },
+        "highlights": { "type": "array" },
+        "contactPhones": { "type": "array" },
+        "gallery": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "category", "status", "titleAr", "descriptionAr", "coverImage", "isPublished"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer travel or service booking record",
+      "type": "object",
+      "properties": {
+        "bookingNumber": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "programId": { "type": "string", "maxLength": 128 },
+        "programTitle": { "type": "string", "maxLength": 200 },
+        "bookingType": { "type": "string", "enum": ["program", "umrah", "hajj", "flight", "ferry", "hotel", "car", "visa"] },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "documentNumber": { "type": "string", "maxLength": 60 },
+        "travelersCount": { "type": "number" },
+        "roomType": { "type": "string", "maxLength": 80 },
+        "halfBoard": { "type": "boolean" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "ccp", "baridimob", "pending"] },
+        "paymentReference": { "type": "string", "maxLength": 100 },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "hasReceipt": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "PENDING", "PAYMENT_PENDING", "UNDER_REVIEW", "CONFIRMED", "REJECTED", "COMPLETED", "CANCELLED"]
+        },
+        "serviceDetails": { "type": "object" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingNumber", "userId", "programId", "programTitle", "bookingType", "customerName", "customerPhone", "travelersCount", "paidAmount", "paymentMethod", "status"]
+    },
+    "PaymentReceipt": {
+      "title": "PaymentReceipt",
+      "description": "Uploaded payment proof metadata and compressed thumbnail awaiting manual admin review",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "ccp", "baridimob"] },
+        "reference": { "type": "string", "maxLength": 100 },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "amountClaimed": { "type": "number" },
+        "imageDataUrl": { "type": "string", "maxLength": 300000 },
+        "reviewStatus": { "type": "string", "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "userId", "paymentMethod", "reference", "reviewStatus"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Accounting ledger entry for income, expense, or verified customer payment",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense", "payment"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "bookingNumber": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "ccp", "baridimob", "bank", "other"] },
+        "reference": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "maxLength": 40 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "amount", "category", "description", "paymentMethod", "date", "recordedByUid"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review requiring admin approval before public display",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "programId": { "type": "string", "maxLength": 128 },
+        "programTitle": { "type": "string", "maxLength": 160 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 800 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "programId", "rating", "comment", "approved"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Booking or payment status update notification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 400 },
+        "bookingNumber": { "type": "string", "maxLength": 40 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "read"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable staff operation log",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 120 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "actorUid", "actorName", "actorRole"]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Private customer profile (PII restricted to owner and authorized staff)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "documentNumber": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email"]
+    }
+  },
+  "firestore": {
+    "/staffByEmail/{emailKey}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "RBAC staff roster keyed by lowercase normalized email"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AgencySettings" },
+      "description": "Central agency configuration document (agency)"
+    },
+    "/programs/{programId}": {
+      "schema": { "$ref": "#/entities/TravelProgram" },
+      "description": "Published and draft travel programs managed from admin dashboard"
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer bookings and service requests"
+    },
+    "/bookings/{bookingId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/PaymentReceipt" },
+      "description": "Uploaded payment proof receipts pending manual review"
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "Accounting ledger entries restricted to Director and Finance roles"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews gated by admin approval"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Status update notifications scoped to userId"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable staff activity log readable by Director"
+    },
+    "/customers/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer PII profile accessible only to owner and staff"
+    }
+  }
+}
