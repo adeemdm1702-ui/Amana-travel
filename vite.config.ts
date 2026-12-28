@@ -109,6 +109,28 @@ export default defineConfig(() => {
           }
         },
       },
+      // GitHub Pages hosts this project under /Amana-travel/, not the domain root.
+      // Rewrite app-authored root-relative public asset URLs in the production bundle.
+      {
+        name: 'fix-github-pages-public-asset-paths',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          for (const output of Object.values(bundle)) {
+            if (output.type === 'chunk') {
+              output.code = output.code
+                .replaceAll("'/assets/", "'/Amana-travel/assets/")
+                .replaceAll('"/assets/', '"/Amana-travel/assets/')
+                .replaceAll('`/assets/', '`/Amana-travel/assets/')
+                .replaceAll('(/assets/', '(/Amana-travel/assets/');
+            } else if (typeof output.source === 'string') {
+              output.source = output.source
+                .replaceAll("'/assets/", "'/Amana-travel/assets/")
+                .replaceAll('"/assets/', '"/Amana-travel/assets/')
+                .replaceAll('(/assets/', '(/Amana-travel/assets/');
+            }
+          }
+        },
+      },
     ],
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
